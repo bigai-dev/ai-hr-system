@@ -2,6 +2,7 @@
 
 import { useState, FormEvent, ChangeEvent } from 'react';
 import type { Job } from '@/lib/types';
+import ThemeToggle from '@/components/ThemeToggle';
 
 interface Props {
   jobs: Pick<Job, 'id' | 'title'>[];
@@ -85,21 +86,22 @@ export default function ApplyForm({ jobs }: Props) {
 
   if (isSubmitted) {
     return (
-      <div className="min-h-screen bg-gray-50 flex items-center justify-center px-4">
+      <div className="min-h-screen bg-gray-50 dark:bg-background dark:scheme-dark flex items-center justify-center px-4">
+        <ThemeToggle />
         <div className="w-full max-w-lg text-center">
           <div className="mb-6">
-            <span className="text-2xl font-bold text-gray-900 tracking-tight">
+            <span className="text-2xl font-bold text-gray-900 dark:text-foreground tracking-tight">
               RECRUIT<span className="text-accent">.AI</span>
             </span>
           </div>
-          <div className="bg-white rounded-2xl border border-gray-200 p-8 md:p-12">
+          <div className="bg-white rounded-2xl border border-gray-200 dark:bg-card dark:border-card-border p-8 md:p-12">
             <div className="w-16 h-16 bg-accent/10 rounded-full flex items-center justify-center mx-auto mb-6">
               <svg className="w-8 h-8 text-accent" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
               </svg>
             </div>
-            <h2 className="text-2xl font-bold text-gray-900 mb-3">Application Submitted!</h2>
-            <p className="text-gray-500 text-base leading-relaxed">
+            <h2 className="text-2xl font-bold text-gray-900 dark:text-foreground mb-3">Application Submitted!</h2>
+            <p className="text-gray-500 dark:text-muted text-base leading-relaxed">
               Our AI is reviewing your profile. You will hear from us soon.
             </p>
           </div>
@@ -110,16 +112,17 @@ export default function ApplyForm({ jobs }: Props) {
 
   if (jobs.length === 0) {
     return (
-      <div className="min-h-screen bg-gray-50 flex items-center justify-center px-4">
+      <div className="min-h-screen bg-gray-50 dark:bg-background dark:scheme-dark flex items-center justify-center px-4">
+        <ThemeToggle />
         <div className="w-full max-w-lg text-center">
           <div className="mb-6">
-            <span className="text-2xl font-bold text-gray-900 tracking-tight">
+            <span className="text-2xl font-bold text-gray-900 dark:text-foreground tracking-tight">
               RECRUIT<span className="text-accent">.AI</span>
             </span>
           </div>
-          <div className="bg-white rounded-2xl border border-gray-200 p-8 md:p-12">
-            <h2 className="text-xl font-semibold text-gray-900 mb-2">No open roles right now</h2>
-            <p className="text-gray-500 text-sm">Check back soon — we&apos;ll have new positions posted.</p>
+          <div className="bg-white rounded-2xl border border-gray-200 dark:bg-card dark:border-card-border p-8 md:p-12">
+            <h2 className="text-xl font-semibold text-gray-900 dark:text-foreground mb-2">No open roles right now</h2>
+            <p className="text-gray-500 dark:text-muted text-sm">Check back soon — we&apos;ll have new positions posted.</p>
           </div>
         </div>
       </div>
@@ -127,31 +130,32 @@ export default function ApplyForm({ jobs }: Props) {
   }
 
   return (
-    <div className="min-h-screen bg-gray-50 flex items-center justify-center px-4 py-12">
+    <div className="min-h-screen bg-gray-50 dark:bg-background dark:scheme-dark flex items-center justify-center px-4 py-12">
+      <ThemeToggle />
       <div className="w-full max-w-2xl">
         {/* Logo */}
         <div className="text-center mb-8">
-          <span className="text-3xl font-bold text-gray-900 tracking-tight">
+          <span className="text-3xl font-bold text-gray-900 dark:text-foreground tracking-tight">
             RECRUIT<span className="text-accent">.AI</span>
           </span>
-          <p className="text-gray-500 mt-2 text-sm">AI-Powered Recruitment Platform</p>
+          <p className="text-gray-500 dark:text-muted mt-2 text-sm">AI-Powered Recruitment Platform</p>
         </div>
 
         {/* Form Card */}
-        <div className="bg-white rounded-2xl border border-gray-200 p-6 md:p-10">
-          <h1 className="text-xl font-semibold text-gray-900 mb-1">Apply Now</h1>
-          <p className="text-gray-500 text-sm mb-8">Fill in your details below to submit your application.</p>
+        <div className="bg-white rounded-2xl border border-gray-200 dark:bg-card dark:border-card-border p-6 md:p-10">
+          <h1 className="text-xl font-semibold text-gray-900 dark:text-foreground mb-1">Apply Now</h1>
+          <p className="text-gray-500 dark:text-muted text-sm mb-8">Fill in your details below to submit your application.</p>
 
           {error && (
-            <div className="bg-red-50 border border-red-200 rounded-lg px-4 py-3 mb-6">
-              <p className="text-red-600 text-sm">{error}</p>
+            <div className="bg-red-50 border border-red-200 dark:bg-red-500/10 dark:border-red-500/30 rounded-lg px-4 py-3 mb-6">
+              <p className="text-red-600 dark:text-red-400 text-sm">{error}</p>
             </div>
           )}
 
           <form onSubmit={handleSubmit} className="space-y-5">
             {/* Position applying for */}
             <div>
-              <label htmlFor="job_id" className="block text-sm font-medium text-gray-700 mb-1.5">
+              <label htmlFor="job_id" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1.5">
                 Position Applying For <span className="text-accent">*</span>
               </label>
               <select
@@ -160,7 +164,7 @@ export default function ApplyForm({ jobs }: Props) {
                 required
                 value={formData.job_id}
                 onChange={handleChange}
-                className="w-full bg-gray-50 border border-gray-300 rounded-lg px-4 py-2.5 text-gray-900 text-base md:text-sm focus:outline-none focus:border-accent focus:ring-1 focus:ring-accent transition-colors"
+                className="w-full bg-gray-50 border border-gray-300 dark:bg-background dark:border-neutral-700 rounded-lg px-4 py-2.5 text-gray-900 dark:text-foreground text-base md:text-sm focus:outline-none focus:border-accent focus:ring-1 focus:ring-accent transition-colors"
               >
                 {jobs.map((job) => (
                   <option key={job.id} value={job.id}>
@@ -173,7 +177,7 @@ export default function ApplyForm({ jobs }: Props) {
             {/* Name & Email row */}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
               <div>
-                <label htmlFor="name" className="block text-sm font-medium text-gray-700 mb-1.5">
+                <label htmlFor="name" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1.5">
                   Full Name <span className="text-accent">*</span>
                 </label>
                 <input
@@ -184,11 +188,11 @@ export default function ApplyForm({ jobs }: Props) {
                   value={formData.name}
                   onChange={handleChange}
                   placeholder="John Doe"
-                  className="w-full bg-gray-50 border border-gray-300 rounded-lg px-4 py-2.5 text-gray-900 placeholder:text-gray-400 text-base md:text-sm focus:outline-none focus:border-accent focus:ring-1 focus:ring-accent transition-colors"
+                  className="w-full bg-gray-50 border border-gray-300 dark:bg-background dark:border-neutral-700 rounded-lg px-4 py-2.5 text-gray-900 dark:text-foreground placeholder:text-gray-400 dark:placeholder:text-gray-500 text-base md:text-sm focus:outline-none focus:border-accent focus:ring-1 focus:ring-accent transition-colors"
                 />
               </div>
               <div>
-                <label htmlFor="email" className="block text-sm font-medium text-gray-700 mb-1.5">
+                <label htmlFor="email" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1.5">
                   Email <span className="text-accent">*</span>
                 </label>
                 <input
@@ -199,7 +203,7 @@ export default function ApplyForm({ jobs }: Props) {
                   value={formData.email}
                   onChange={handleChange}
                   placeholder="john@example.com"
-                  className="w-full bg-gray-50 border border-gray-300 rounded-lg px-4 py-2.5 text-gray-900 placeholder:text-gray-400 text-base md:text-sm focus:outline-none focus:border-accent focus:ring-1 focus:ring-accent transition-colors"
+                  className="w-full bg-gray-50 border border-gray-300 dark:bg-background dark:border-neutral-700 rounded-lg px-4 py-2.5 text-gray-900 dark:text-foreground placeholder:text-gray-400 dark:placeholder:text-gray-500 text-base md:text-sm focus:outline-none focus:border-accent focus:ring-1 focus:ring-accent transition-colors"
                 />
               </div>
             </div>
@@ -207,7 +211,7 @@ export default function ApplyForm({ jobs }: Props) {
             {/* Phone & Job Title row */}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
               <div>
-                <label htmlFor="phone" className="block text-sm font-medium text-gray-700 mb-1.5">
+                <label htmlFor="phone" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1.5">
                   Phone <span className="text-accent">*</span>
                 </label>
                 <input
@@ -218,11 +222,11 @@ export default function ApplyForm({ jobs }: Props) {
                   value={formData.phone}
                   onChange={handleChange}
                   placeholder="+1 (555) 000-0000"
-                  className="w-full bg-gray-50 border border-gray-300 rounded-lg px-4 py-2.5 text-gray-900 placeholder:text-gray-400 text-base md:text-sm focus:outline-none focus:border-accent focus:ring-1 focus:ring-accent transition-colors"
+                  className="w-full bg-gray-50 border border-gray-300 dark:bg-background dark:border-neutral-700 rounded-lg px-4 py-2.5 text-gray-900 dark:text-foreground placeholder:text-gray-400 dark:placeholder:text-gray-500 text-base md:text-sm focus:outline-none focus:border-accent focus:ring-1 focus:ring-accent transition-colors"
                 />
               </div>
               <div>
-                <label htmlFor="job_title" className="block text-sm font-medium text-gray-700 mb-1.5">
+                <label htmlFor="job_title" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1.5">
                   Current Job Title <span className="text-accent">*</span>
                 </label>
                 <input
@@ -233,14 +237,14 @@ export default function ApplyForm({ jobs }: Props) {
                   value={formData.job_title}
                   onChange={handleChange}
                   placeholder="Senior Software Engineer"
-                  className="w-full bg-gray-50 border border-gray-300 rounded-lg px-4 py-2.5 text-gray-900 placeholder:text-gray-400 text-base md:text-sm focus:outline-none focus:border-accent focus:ring-1 focus:ring-accent transition-colors"
+                  className="w-full bg-gray-50 border border-gray-300 dark:bg-background dark:border-neutral-700 rounded-lg px-4 py-2.5 text-gray-900 dark:text-foreground placeholder:text-gray-400 dark:placeholder:text-gray-500 text-base md:text-sm focus:outline-none focus:border-accent focus:ring-1 focus:ring-accent transition-colors"
                 />
               </div>
             </div>
 
             {/* Years of Experience */}
             <div className="max-w-[200px]">
-              <label htmlFor="years_experience" className="block text-sm font-medium text-gray-700 mb-1.5">
+              <label htmlFor="years_experience" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1.5">
                 Years of Experience <span className="text-accent">*</span>
               </label>
               <input
@@ -253,13 +257,13 @@ export default function ApplyForm({ jobs }: Props) {
                 value={formData.years_experience}
                 onChange={handleChange}
                 placeholder="5"
-                className="w-full bg-gray-50 border border-gray-300 rounded-lg px-4 py-2.5 text-gray-900 placeholder:text-gray-400 text-base md:text-sm focus:outline-none focus:border-accent focus:ring-1 focus:ring-accent transition-colors"
+                className="w-full bg-gray-50 border border-gray-300 dark:bg-background dark:border-neutral-700 rounded-lg px-4 py-2.5 text-gray-900 dark:text-foreground placeholder:text-gray-400 dark:placeholder:text-gray-500 text-base md:text-sm focus:outline-none focus:border-accent focus:ring-1 focus:ring-accent transition-colors"
               />
             </div>
 
             {/* Cover Letter */}
             <div>
-              <label htmlFor="cover_letter" className="block text-sm font-medium text-gray-700 mb-1.5">
+              <label htmlFor="cover_letter" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1.5">
                 Cover Letter <span className="text-accent">*</span>
               </label>
               <textarea
@@ -270,13 +274,13 @@ export default function ApplyForm({ jobs }: Props) {
                 value={formData.cover_letter}
                 onChange={handleChange}
                 placeholder="Tell us about yourself and why you're a great fit for this role..."
-                className="w-full bg-gray-50 border border-gray-300 rounded-lg px-4 py-3 text-gray-900 placeholder:text-gray-400 text-base md:text-sm focus:outline-none focus:border-accent focus:ring-1 focus:ring-accent transition-colors resize-vertical"
+                className="w-full bg-gray-50 border border-gray-300 dark:bg-background dark:border-neutral-700 rounded-lg px-4 py-3 text-gray-900 dark:text-foreground placeholder:text-gray-400 dark:placeholder:text-gray-500 text-base md:text-sm focus:outline-none focus:border-accent focus:ring-1 focus:ring-accent transition-colors resize-vertical"
               />
             </div>
 
             {/* Resume Upload */}
             <div>
-              <label htmlFor="resume" className="block text-sm font-medium text-gray-700 mb-1.5">
+              <label htmlFor="resume" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1.5">
                 Resume (PDF)
               </label>
               <div className="relative">
@@ -289,7 +293,7 @@ export default function ApplyForm({ jobs }: Props) {
                 />
                 <label
                   htmlFor="resume"
-                  className="flex items-center justify-center gap-2 w-full bg-gray-50 border border-dashed border-gray-300 rounded-lg px-4 py-4 text-gray-500 text-sm cursor-pointer hover:border-accent hover:text-gray-700 transition-colors"
+                  className="flex items-center justify-center gap-2 w-full bg-gray-50 border border-dashed border-gray-300 dark:bg-background dark:border-neutral-700 rounded-lg px-4 py-4 text-gray-500 dark:text-muted text-sm cursor-pointer hover:border-accent dark:hover:border-accent hover:text-gray-700 dark:hover:text-gray-200 transition-colors"
                 >
                   <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
@@ -321,7 +325,7 @@ export default function ApplyForm({ jobs }: Props) {
         </div>
 
         {/* Footer */}
-        <p className="text-center text-gray-500 text-xs mt-6">
+        <p className="text-center text-gray-500 dark:text-muted text-xs mt-6">
           By submitting, you agree to our{' '}
           <a href="/privacy" className="text-accent hover:underline">
             privacy policy

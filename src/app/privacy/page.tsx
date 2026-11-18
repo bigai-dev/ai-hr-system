@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import ThemeToggle from '@/components/ThemeToggle';
 
 export const metadata = {
   title: 'Privacy & Data Handling — RECRUIT.AI',
@@ -6,15 +7,16 @@ export const metadata = {
 
 export default function PrivacyPage() {
   return (
-    <div className="min-h-screen bg-gray-50 px-4 py-12">
-      <div className="mx-auto max-w-2xl bg-white rounded-2xl border border-gray-200 p-8 md:p-10 text-gray-800">
-        <h1 className="text-2xl font-bold text-gray-900">Privacy & Data Handling</h1>
-        <p className="mt-3 text-sm text-gray-500">
+    <div className="min-h-screen bg-gray-50 dark:bg-background dark:scheme-dark px-4 pt-20 pb-12 md:py-12">
+      <ThemeToggle />
+      <div className="mx-auto max-w-2xl bg-white rounded-2xl border border-gray-200 dark:bg-card dark:border-card-border p-8 md:p-10 text-gray-800 dark:text-gray-300">
+        <h1 className="text-2xl font-bold text-gray-900 dark:text-foreground">Privacy & Data Handling</h1>
+        <p className="mt-3 text-sm text-gray-500 dark:text-muted">
           Last updated: 2026-05-06
         </p>
 
         <section className="mt-8 space-y-3">
-          <h2 className="text-lg font-semibold text-gray-900">What we collect</h2>
+          <h2 className="text-lg font-semibold text-gray-900 dark:text-foreground">What we collect</h2>
           <p className="text-sm leading-relaxed">
             When you submit an application via{' '}
             <Link href="/apply" className="text-accent hover:underline">
@@ -27,7 +29,7 @@ export default function PrivacyPage() {
         </section>
 
         <section className="mt-6 space-y-3">
-          <h2 className="text-lg font-semibold text-gray-900">How we use it</h2>
+          <h2 className="text-lg font-semibold text-gray-900 dark:text-foreground">How we use it</h2>
           <p className="text-sm leading-relaxed">
             Your application is read by a generative AI model
             (DeepSeek) to score your fit against the open role.
@@ -38,7 +40,7 @@ export default function PrivacyPage() {
         </section>
 
         <section className="mt-6 space-y-3">
-          <h2 className="text-lg font-semibold text-gray-900">Where it&rsquo;s stored</h2>
+          <h2 className="text-lg font-semibold text-gray-900 dark:text-foreground">Where it&rsquo;s stored</h2>
           <p className="text-sm leading-relaxed">
             Your data is stored in Turso (a managed SQLite service) and your
             resume PDF is stored in Vercel Blob. Both are private and accessed
@@ -47,7 +49,7 @@ export default function PrivacyPage() {
         </section>
 
         <section className="mt-6 space-y-3">
-          <h2 className="text-lg font-semibold text-gray-900">Your rights (GDPR / CCPA)</h2>
+          <h2 className="text-lg font-semibold text-gray-900 dark:text-foreground">Your rights (GDPR / CCPA)</h2>
           <p className="text-sm leading-relaxed">
             You have the right to request access, correction, or deletion of
             your data at any time. To request deletion, email us with the
@@ -58,7 +60,7 @@ export default function PrivacyPage() {
         </section>
 
         <section className="mt-6 space-y-3">
-          <h2 className="text-lg font-semibold text-gray-900">Retention</h2>
+          <h2 className="text-lg font-semibold text-gray-900 dark:text-foreground">Retention</h2>
           <p className="text-sm leading-relaxed">
             We retain rejected applications for up to 12 months for
             anti-discrimination audit purposes, then permanently delete them.
