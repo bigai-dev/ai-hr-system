@@ -8,11 +8,13 @@ const MAX_RESUME_CHARS = 30_000;
 const MAX_COVER_LETTER_CHARS = 5_000;
 const MAX_OUTPUT_TOKENS = 512;
 const DEEPSEEK_BASE_URL = 'https://api.deepseek.com';
-const DEEPSEEK_MODEL = 'deepseek-chat';
+// DeepSeek V4.1 Flash. The old 'deepseek-chat' name was retired on 2026-07-24.
+const DEEPSEEK_MODEL = 'deepseek-flash';
 
-// DeepSeek V3 (deepseek-chat) pricing (USD per 1M tokens) — review periodically.
-const INPUT_USD_PER_MTOK = 0.27;
-const OUTPUT_USD_PER_MTOK = 1.10;
+// deepseek-flash peak-hour pricing (USD per 1M tokens, cache miss) — review periodically.
+// Off-peak is half this, so recorded costs are a safe upper bound.
+const INPUT_USD_PER_MTOK = 0.30;
+const OUTPUT_USD_PER_MTOK = 1.20;
 const COST_ALERT_MICROS = 100_000; // 0.10 USD
 
 function calcCostMicros(inputTokens: number, outputTokens: number): number {
@@ -212,6 +214,10 @@ Return your evaluation as a JSON object.`;
     model: DEEPSEEK_MODEL,
     max_tokens: MAX_OUTPUT_TOKENS,
     response_format: { type: 'json_object' },
+    // deepseek-flash "thinks" by default; that thinking counts against
+    // max_tokens and can cut the JSON answer short, so switch it off.
+    // @ts-expect-error DeepSeek-only parameter, not in the OpenAI SDK types
+    thinking: { type: 'disabled' },
     messages: [
       { role: 'system', content: buildSystemPrompt(job) },
       { role: 'user', content: userMessage },

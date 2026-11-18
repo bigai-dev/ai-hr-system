@@ -30,7 +30,7 @@ export default function PrivacyPage() {
           <h2 className="text-lg font-semibold text-gray-900">How we use it</h2>
           <p className="text-sm leading-relaxed">
             Your application is read by a generative AI model
-            (Anthropic&rsquo;s Claude) to score your fit against the open role.
+            (DeepSeek) to score your fit against the open role.
             The score, a short reasoning summary, and an extracted skill list
             are stored alongside your submission and reviewed by our hiring
             team.

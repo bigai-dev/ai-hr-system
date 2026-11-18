@@ -7,7 +7,7 @@ Candidates submit an application and PDF resume on a public page; DeepSeek reads
 ## Features
 
 - **Public application page** (`/apply`) with form fields and PDF resume upload (5 MB cap, PDF-only with magic-byte validation).
-- **AI resume screening** — DeepSeek (`deepseek-chat`) scores each candidate 0-100 against the active job, returning reasoning and an extracted-skills list. Runs as background work so the applicant gets an instant confirmation.
+- **AI resume screening** — DeepSeek (`deepseek-flash`) scores each candidate 0-100 against the active job, returning reasoning and an extracted-skills list. Runs as background work so the applicant gets an instant confirmation.
 - **Screening cost tracking** — input/output tokens and per-screen cost are recorded, with a log alert when a screen exceeds a cost threshold.
 - **Manual-review flagging** — suspiciously high scores on near-empty resumes are flagged for human review (a guard against prompt injection and gamed resumes).
 - **Prompt-injection hardening** — resume and cover-letter text is wrapped in untrusted-content tags with explicit instructions to ignore any embedded commands.
@@ -28,7 +28,7 @@ Candidates submit an application and PDF resume on a public page; DeepSeek reads
 - **Framework:** Next.js 16 (App Router) with React 19
 - **Language:** TypeScript
 - **Styling:** Tailwind CSS v4
-- **AI provider:** DeepSeek V3 (`deepseek-chat`), called through the OpenAI SDK (OpenAI-compatible API)
+- **AI provider:** DeepSeek V4.1 Flash (`deepseek-flash`, thinking mode off), called through the OpenAI SDK (OpenAI-compatible API)
 - **Database:** Turso / libSQL (`@libsql/client`)
 - **File storage:** Vercel Blob (private blobs for resumes)
 - **PDF parsing:** `unpdf`
