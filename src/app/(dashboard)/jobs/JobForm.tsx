@@ -94,7 +94,13 @@ export default function JobForm({ mode }: { mode: Mode }) {
   }
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-6">
+    <form
+      onSubmit={handleSubmit}
+      // Editing any field clears an old error, so a message about something
+      // already fixed doesn't linger while the browser flags a different field.
+      onChange={() => error && setError(null)}
+      className="space-y-6"
+    >
       {error && (
         <div className="bg-red-500/10 border border-red-500/20 rounded-lg px-4 py-3">
           <p className="text-red-500 text-sm">{error}</p>
