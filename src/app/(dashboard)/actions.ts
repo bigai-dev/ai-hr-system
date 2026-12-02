@@ -365,9 +365,43 @@ export async function deleteApplicant(id: string): Promise<void> {
 
 export async function insertInterview(
   input: unknown,
-): Promise<{ success: boolean; id: string; email_sent: boolean }> {
+): Promise<{ success: boolean; id: string; email_sent: boolean; error?: string }> {
   await requireAuth();
   const parsed = ScheduleInterviewSchema.parse(input);
+
+  // No double-booking: refuse a time that overlaps another interview that is
+  // still on. Returned (not thrown) so the message reaches the screen as-is.
+  const toMinutes = (hhmm: string) => {
+    const [h, m] = hhmm.split(':').map(Number);
+    return h * 60 + (m || 0);
+  };
+  const newStart = toMinutes(parsed.scheduled_time);
+  const newEnd = newStart + parsed.duration_minutes;
+  const { rows: sameDay } = await turso.execute({
+    sql: `SELECT i.scheduled_time, i.duration_minutes, i.type, a.name
+            FROM interviews i
+            LEFT JOIN applicants a ON a.id = i.applicant_id
+           WHERE i.scheduled_date = ? AND i.status != 'cancelled'`,
+    args: [parsed.scheduled_date],
+  });
+  for (const r of sameDay) {
+    const row = r as Record<string, unknown>;
+    const start = toMinutes(String(row.scheduled_time ?? '00:00'));
+    const end = start + (Number(row.duration_minutes) || 30);
+    if (newStart < end && start < newEnd) {
+      const h = Math.floor(start / 60);
+      const m = String(start % 60).padStart(2, '0');
+      const at = `${h % 12 === 0 ? 12 : h % 12}:${m} ${h < 12 ? 'AM' : 'PM'}`;
+      const who = (row.name as string | null) ?? 'another candidate';
+      return {
+        success: false,
+        id: '',
+        email_sent: false,
+        error: `That time clashes with ${who}'s ${String(row.type ?? 'interview')} at ${at}. Please pick another time.`,
+      };
+    }
+  }
+
   const id = crypto.randomUUID();
   await turso.execute({
     sql: `INSERT INTO interviews (id, applicant_id, scheduled_date, scheduled_time, duration_minutes, type, status)

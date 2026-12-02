@@ -48,6 +48,7 @@ function CandidateListView() {
   const [scheduleModal, setScheduleModal] = useState<{id: string, name: string} | null>(null);
   const [scheduleDate, setScheduleDate] = useState('');
   const [scheduleTime, setScheduleTime] = useState('14:00');
+  const [scheduleError, setScheduleError] = useState<string | null>(null);
   const [scheduleType, setScheduleType] = useState('Technical Screen');
 
   useEffect(() => {
@@ -65,19 +66,25 @@ function CandidateListView() {
     setScheduleDate(tomorrow.toISOString().split('T')[0]);
     setScheduleTime('14:00');
     setScheduleType('Technical Screen');
+    setScheduleError(null);
     setScheduleModal({id: applicantId, name: applicantName});
   }
 
   async function confirmSchedule() {
     if (!scheduleModal) return;
 
-    await insertInterview({
+    setScheduleError(null);
+    const result = await insertInterview({
       applicant_id: scheduleModal.id,
       scheduled_date: scheduleDate,
       scheduled_time: scheduleTime,
       duration_minutes: 60,
       type: scheduleType,
     });
+    if (!result.success) {
+      setScheduleError(result.error ?? 'Could not schedule the interview.');
+      return;
+    }
 
     // Only move early-stage candidates forward. Someone already at onsite /
     // offer / hired (or rejected) must not be pulled back to phone screen.
@@ -388,6 +395,12 @@ function CandidateListView() {
                 </select>
               </div>
             </div>
+
+            {scheduleError && (
+              <div className="mx-6 mb-4 rounded-lg bg-red-500/10 border border-red-500/30 p-3 text-xs text-red-500">
+                {scheduleError}
+              </div>
+            )}
 
             {/* Actions */}
             <div className="px-6 py-4 border-t border-gray-200 dark:border-[#333] flex items-center justify-end gap-3">

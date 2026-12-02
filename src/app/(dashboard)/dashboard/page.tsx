@@ -72,6 +72,7 @@ export default function DashboardPage() {
         duration_minutes: values.durationMinutes,
         type: values.type,
       });
+      if (!result.success) throw new Error(result.error ?? 'Could not schedule the interview.');
       // Only advance the candidate if they're still pre-interview.
       if (['new', 'screening', 'screened'].includes(applicant.status)) {
         await updateApplicantStatus(applicant.id, 'phone_screen');

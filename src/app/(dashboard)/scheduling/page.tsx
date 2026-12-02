@@ -12,7 +12,11 @@ import {
 } from '@/app/(dashboard)/actions';
 import type { Interview, Applicant } from '@/lib/types';
 
-const HOURS = [9, 10, 11, 12, 13, 14, 15, 16];
+// The week calendar always shows 9am–5pm and stretches to fit any interview
+// outside those hours. The time picker offers 7am–9:30pm.
+const DEFAULT_FIRST_HOUR = 9;
+const DEFAULT_LAST_HOUR = 16;
+const PICKER_HOURS = Array.from({ length: 15 }, (_, i) => i + 7);
 const DAY_LABELS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 
 interface CalendarInterview {
@@ -556,6 +560,16 @@ function WeekView({
   onDelete: (i: CalendarInterview) => void;
   actionLoading: boolean;
 }) {
+  // Rows to draw: 9am–5pm, widened so early or late interviews still appear.
+  let firstHour = DEFAULT_FIRST_HOUR;
+  let lastHour = DEFAULT_LAST_HOUR;
+  for (const iv of calendarInterviews) {
+    const endHour = Math.min(23, iv.hour + Math.max(0, Math.ceil(iv.duration / 60) - 1));
+    if (iv.hour < firstHour) firstHour = iv.hour;
+    if (endHour > lastHour) lastHour = endHour;
+  }
+  const hours = Array.from({ length: lastHour - firstHour + 1 }, (_, k) => firstHour + k);
+
   return (
     <div className="overflow-x-auto relative">
       <div className="min-w-[700px]">
@@ -591,7 +605,7 @@ function WeekView({
         </div>
 
         {/* Time rows */}
-        {HOURS.map((hour) => (
+        {hours.map((hour) => (
           <div
             key={hour}
             className="grid grid-cols-[60px_repeat(7,1fr)] border-b border-gray-200/50 dark:border-[#333333]/50 relative"
@@ -998,6 +1012,7 @@ function ScheduleMeetingModal({
         duration_minutes: duration,
         type,
       });
+      if (!result.success) throw new Error(result.error ?? 'Could not schedule the interview.');
       // Move candidate to phone_screen if they were earlier in the pipeline.
       if (selected && ['new', 'screening', 'screened'].includes(selected.status)) {
         await updateApplicantStatus(applicantId, 'phone_screen');
@@ -1124,7 +1139,7 @@ function ScheduleMeetingModal({
                 onChange={(e) => setTime(e.target.value)}
                 className="w-full bg-gray-50 dark:bg-[#1a1a1a] border border-gray-200 dark:border-[#333] rounded-lg px-3 py-2 text-base md:text-sm outline-none focus:border-accent transition-colors"
               >
-                {HOURS.flatMap((h) => [
+                {PICKER_HOURS.flatMap((h) => [
                   `${String(h).padStart(2, '0')}:00`,
                   `${String(h).padStart(2, '0')}:30`,
                 ]).map((t) => (

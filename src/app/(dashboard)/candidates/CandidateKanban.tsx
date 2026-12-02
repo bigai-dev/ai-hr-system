@@ -568,6 +568,7 @@ export default function CandidateKanban() {
         duration_minutes: values.durationMinutes,
         type: values.type,
       });
+      if (!result.success) throw new Error(result.error ?? 'Could not schedule the interview.');
       await updateApplicantStatus(candidate.id, targetStage);
       setScheduleTarget(null);
       const emailNote = result.email_sent ? ' · candidate emailed' : '';
