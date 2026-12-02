@@ -4,6 +4,7 @@ import { del } from '@vercel/blob';
 import { turso } from '@/lib/turso';
 import { requireAuth, getCurrentUser } from '@/lib/auth';
 import { log } from '@/lib/log';
+import { UserError, toFail, type ActionResult } from '@/lib/action-result';
 import { ApplicantStatusSchema, JobInputSchema, ScheduleInterviewSchema } from '@/lib/schemas';
 import { ApplicantRow, InterviewWithApplicantRow, JobRow } from '@/lib/db-types';
 import type { Applicant, Interview, Job } from '@/lib/types';
@@ -562,12 +563,23 @@ export async function getNotes(applicantId: string): Promise<ApplicantNote[]> {
   });
 }
 
-export async function addNote(applicantId: string, body: string): Promise<ApplicantNote> {
+export async function addNote(
+  applicantId: string,
+  body: string,
+): Promise<ActionResult<{ note: ApplicantNote }>> {
+  try {
+    return { ok: true, note: await addNoteImpl(applicantId, body) };
+  } catch (e) {
+    return toFail(e, 'save the note');
+  }
+}
+
+async function addNoteImpl(applicantId: string, body: string): Promise<ApplicantNote> {
   await requireAuth();
   const trimmed = body.trim();
-  if (!trimmed) throw new Error('Note body is empty');
+  if (!trimmed) throw new UserError('Please type a note first.');
   if (trimmed.length > MAX_NOTE_LENGTH) {
-    throw new Error(`Note exceeds ${MAX_NOTE_LENGTH} characters`);
+    throw new UserError(`This note is too long. Please keep it under ${MAX_NOTE_LENGTH} characters.`);
   }
   const user = await getCurrentUser();
   const id = crypto.randomUUID();
@@ -616,7 +628,15 @@ export async function getJob(id: string): Promise<Job | null> {
   return JobRow.parse(result.rows[0]);
 }
 
-export async function createJob(input: unknown): Promise<{ id: string }> {
+export async function createJob(input: unknown): Promise<ActionResult<{ id: string }>> {
+  try {
+    return { ok: true, ...(await createJobImpl(input)) };
+  } catch (e) {
+    return toFail(e, 'save the job');
+  }
+}
+
+async function createJobImpl(input: unknown): Promise<{ id: string }> {
   await requireAuth();
   const parsed = JobInputSchema.parse(input);
   const id = crypto.randomUUID();
@@ -646,7 +666,16 @@ export async function createJob(input: unknown): Promise<{ id: string }> {
   return { id };
 }
 
-export async function updateJob(id: string, input: unknown): Promise<void> {
+export async function updateJob(id: string, input: unknown): Promise<ActionResult> {
+  try {
+    await updateJobImpl(id, input);
+    return { ok: true };
+  } catch (e) {
+    return toFail(e, 'save the job');
+  }
+}
+
+async function updateJobImpl(id: string, input: unknown): Promise<void> {
   await requireAuth();
   const parsed = JobInputSchema.parse(input);
   await turso.execute({
@@ -777,17 +806,25 @@ export async function getScorecardsForApplicant(applicantId: string): Promise<Sc
   });
 }
 
-export async function saveScorecard(input: ScorecardInput): Promise<{ id: string }> {
+export async function saveScorecard(input: ScorecardInput): Promise<ActionResult<{ id: string }>> {
+  try {
+    return { ok: true, ...(await saveScorecardImpl(input)) };
+  } catch (e) {
+    return toFail(e, 'save the scorecard');
+  }
+}
+
+async function saveScorecardImpl(input: ScorecardInput): Promise<{ id: string }> {
   await requireAuth();
 
   if (!input.interviewer_name?.trim()) {
-    throw new Error('Please enter the interviewer name.');
+    throw new UserError('Please enter the interviewer name.');
   }
   if (!Number.isInteger(input.overall_rating) || input.overall_rating < 1 || input.overall_rating > 5) {
-    throw new Error('Please choose an overall rating from 1 to 5.');
+    throw new UserError('Please choose an overall rating from 1 to 5.');
   }
   if (!['strong_hire', 'hire', 'no_hire', 'strong_no_hire'].includes(input.recommendation)) {
-    throw new Error('Please choose a recommendation.');
+    throw new UserError('Please choose a recommendation.');
   }
 
   // Correcting an existing scorecard: update it in place, keep the original
@@ -809,7 +846,7 @@ export async function saveScorecard(input: ScorecardInput): Promise<{ id: string
         input.interview_id,
       ],
     });
-    if (updated.rowsAffected === 0) throw new Error('Scorecard not found');
+    if (updated.rowsAffected === 0) throw new UserError('This scorecard no longer exists. Please refresh the page.');
     log.info('scorecard_updated', {
       scorecardId: input.id,
       interviewId: input.interview_id,
@@ -827,7 +864,7 @@ export async function saveScorecard(input: ScorecardInput): Promise<{ id: string
     args: [input.interview_id],
   });
   if (interviewRows.rows.length === 0) {
-    throw new Error('Interview not found');
+    throw new UserError('This interview no longer exists. Please refresh the page.');
   }
   const { applicant_id, job_id } = interviewRows.rows[0] as Record<string, unknown>;
 
@@ -889,15 +926,28 @@ export async function updateEmailTemplate(
   id: EditableTemplateId,
   subject: string,
   body: string,
+): Promise<ActionResult> {
+  try {
+    await updateEmailTemplateImpl(id, subject, body);
+    return { ok: true };
+  } catch (e) {
+    return toFail(e, 'save the email template');
+  }
+}
+
+async function updateEmailTemplateImpl(
+  id: EditableTemplateId,
+  subject: string,
+  body: string,
 ): Promise<void> {
   await requireAuth();
   if (!VALID_TEMPLATE_IDS.includes(id)) throw new Error('Unknown template id');
   const trimmedSubject = subject.trim();
   const trimmedBody = body.trim();
-  if (!trimmedSubject) throw new Error('Subject cannot be empty');
-  if (!trimmedBody) throw new Error('Body cannot be empty');
-  if (trimmedSubject.length > 300) throw new Error('Subject too long (max 300)');
-  if (trimmedBody.length > 10_000) throw new Error('Body too long (max 10k chars)');
+  if (!trimmedSubject) throw new UserError('Please enter a subject.');
+  if (!trimmedBody) throw new UserError('Please enter the email text.');
+  if (trimmedSubject.length > 300) throw new UserError('The subject is too long. Please keep it under 300 characters.');
+  if (trimmedBody.length > 10_000) throw new UserError('The email text is too long. Please keep it under 10,000 characters.');
 
   // The migration seeded all three rows; this is an UPSERT so a misapplied
   // migration doesn't lose changes.
@@ -920,7 +970,16 @@ export async function getSchedulingConfig(): Promise<SchedulingConfig> {
   return loadSchedulingConfig();
 }
 
-export async function updateSchedulingConfig(input: SchedulingConfigInput): Promise<void> {
+export async function updateSchedulingConfig(input: SchedulingConfigInput): Promise<ActionResult> {
+  try {
+    await updateSchedulingConfigImpl(input);
+    return { ok: true };
+  } catch (e) {
+    return toFail(e, 'save the scheduling settings');
+  }
+}
+
+async function updateSchedulingConfigImpl(input: SchedulingConfigInput): Promise<void> {
   await requireAuth();
   await writeSchedulingConfig(input);
   log.info('scheduling_config_updated', {

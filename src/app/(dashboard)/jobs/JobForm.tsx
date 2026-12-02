@@ -76,10 +76,12 @@ export default function JobForm({ mode }: { mode: Mode }) {
         hiring_manager_email: hiringManagerEmail.trim(),
       };
       if (mode.kind === 'create') {
-        const { id } = await createJob(input);
-        router.push(`/jobs/${id}`);
+        const created = await createJob(input);
+        if (!created.ok) throw new Error(created.error);
+        router.push(`/jobs/${created.id}`);
       } else {
-        await updateJob(mode.job.id, input);
+        const saved = await updateJob(mode.job.id, input);
+        if (!saved.ok) throw new Error(saved.error);
         setSavedTick(true);
         setTimeout(() => setSavedTick(false), 2000);
         router.refresh();

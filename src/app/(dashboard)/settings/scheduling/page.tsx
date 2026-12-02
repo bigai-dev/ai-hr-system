@@ -77,7 +77,7 @@ export default function SchedulingSettingsPage() {
     setSaving(true);
     setError(null);
     try {
-      await updateSchedulingConfig({
+      const saved = await updateSchedulingConfig({
         timezone: tzInput.trim(),
         workingDays: config.workingDays,
         startHour: config.startHour,
@@ -86,6 +86,7 @@ export default function SchedulingSettingsPage() {
         bufferHoursFromNow: config.bufferHoursFromNow,
         lookaheadDays: config.lookaheadDays,
       });
+      if (!saved.ok) throw new Error(saved.error);
       setSavedTick(true);
       setTimeout(() => setSavedTick(false), 2000);
     } catch (err) {

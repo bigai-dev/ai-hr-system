@@ -255,6 +255,7 @@ export default function CandidateDetailPage() {
   const [missing, setMissing] = useState(false);
   const [activeTab, setActiveTab] = useState(0);
   const [noteDraft, setNoteDraft] = useState('');
+  const [noteError, setNoteError] = useState<string | null>(null);
   const [notes, setNotes] = useState<ApplicantNote[]>([]);
   const [savingNote, setSavingNote] = useState(false);
   const [showConfirm, setShowConfirm] = useState(false);
@@ -318,8 +319,13 @@ export default function CandidateDetailPage() {
   async function saveNote() {
     if (!noteDraft.trim() || savingNote) return;
     setSavingNote(true);
+    setNoteError(null);
     try {
-      await addNote(id, noteDraft);
+      const saved = await addNote(id, noteDraft);
+      if (!saved.ok) {
+        setNoteError(saved.error);
+        return;
+      }
       setNoteDraft('');
       await fetchNotes();
     } finally {
@@ -821,6 +827,11 @@ export default function CandidateDetailPage() {
                 className="w-full h-32 bg-background border border-card-border rounded-lg p-4 text-sm resize-none outline-none focus:border-accent transition-colors placeholder:text-muted-foreground"
                 maxLength={4000}
               />
+              {noteError && (
+                <div className="mt-2 rounded-lg bg-red-500/10 border border-red-500/30 p-3 text-xs text-red-500">
+                  {noteError}
+                </div>
+              )}
               <div className="flex justify-end mt-3 mb-6">
                 <button
                   onClick={saveNote}

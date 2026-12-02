@@ -4,6 +4,7 @@
 // module never inserts a fresh row. If the row is missing for any reason
 // we fall back to env vars / hardcoded defaults so the booking flow is
 // resilient to a misapplied migration.
+import { UserError } from '@/lib/action-result';
 import { turso } from '@/lib/turso';
 import { BOOKING_DEFAULTS } from '@/lib/booking';
 
@@ -83,26 +84,26 @@ export function validateSchedulingConfig(input: SchedulingConfigInput): string |
     return 'Pick at least one working day';
   }
   if (!input.workingDays.every((d) => Number.isInteger(d) && d >= 0 && d <= 6)) {
-    return 'Working days must be 0-6';
+    return 'One of the working days is not valid. Please re-pick the days.';
   }
-  if (input.startHour < 0 || input.startHour > 23) return 'startHour out of range';
-  if (input.endHour < 1 || input.endHour > 24) return 'endHour out of range';
-  if (input.endHour <= input.startHour) return 'endHour must be after startHour';
+  if (input.startHour < 0 || input.startHour > 23) return 'Start time must be between 12am and 11pm.';
+  if (input.endHour < 1 || input.endHour > 24) return 'End time is not valid.';
+  if (input.endHour <= input.startHour) return 'End time must be later than the start time.';
   if (!ALLOWED_INTERVALS.includes(input.slotIntervalMinutes as 15 | 20 | 30 | 45 | 60)) {
     return 'Slot interval must be 15, 20, 30, 45, or 60 minutes';
   }
   if (input.bufferHoursFromNow < 0 || input.bufferHoursFromNow > 168) {
-    return 'Buffer must be 0-168 hours';
+    return 'Notice needed before a booking must be between 0 and 168 hours.';
   }
   if (input.lookaheadDays < 1 || input.lookaheadDays > 60) {
-    return 'Lookahead must be 1-60 days';
+    return 'How far ahead people can book must be between 1 and 60 days.';
   }
   return null;
 }
 
 export async function writeSchedulingConfig(input: SchedulingConfigInput): Promise<void> {
   const err = validateSchedulingConfig(input);
-  if (err) throw new Error(err);
+  if (err) throw new UserError(err);
 
   const workingDaysCsv = [...new Set(input.workingDays)].sort((a, b) => a - b).join(',');
 

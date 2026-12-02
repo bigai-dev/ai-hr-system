@@ -121,7 +121,8 @@ export default function EmailTemplatePage() {
     setSaving(true);
     setError(null);
     try {
-      await updateEmailTemplate(selectedId, subject, body);
+      const saved = await updateEmailTemplate(selectedId, subject, body);
+      if (!saved.ok) throw new Error(saved.error);
       setOriginal({ subject, body });
       setSavedTick(true);
       setTimeout(() => setSavedTick(false), 2000);

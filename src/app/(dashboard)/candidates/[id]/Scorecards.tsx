@@ -89,7 +89,7 @@ function ScorecardForm({ interview, requiredSkills, onSaved, existing, onCancel 
     setSubmitting(true);
     setError(null);
     try {
-      await saveScorecard({
+      const saved = await saveScorecard({
         id: existing?.id,
         interview_id: interview.id,
         interviewer_name: interviewerName,
@@ -99,6 +99,7 @@ function ScorecardForm({ interview, requiredSkills, onSaved, existing, onCancel 
         skill_ratings: skillRatings,
         notes,
       });
+      if (!saved.ok) throw new Error(saved.error);
       onSaved();
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to save');
