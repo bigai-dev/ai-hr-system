@@ -1,5 +1,6 @@
 'use client';
 
+import { parseDbTime } from '@/lib/time';
 import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
@@ -39,7 +40,7 @@ const SCORE_COLOR = (score: number | null) => {
 };
 
 function daysSince(iso: string): number {
-  const t = new Date(iso).getTime();
+  const t = parseDbTime(iso).getTime();
   if (Number.isNaN(t)) return 0;
   return Math.floor((Date.now() - t) / 86_400_000);
 }

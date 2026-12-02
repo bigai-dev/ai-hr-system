@@ -1,5 +1,6 @@
 'use client';
 
+import { parseDbTime } from '@/lib/time';
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import TopBar from '@/components/TopBar';
@@ -95,7 +96,7 @@ export default function DashboardPage() {
   }
 
   function timeAgo(dateStr: string) {
-    const diff = Date.now() - new Date(dateStr).getTime();
+    const diff = Date.now() - parseDbTime(dateStr).getTime();
     const hours = Math.floor(diff / (1000 * 60 * 60));
     if (hours < 1) return 'Just now';
     if (hours < 24) return `${hours}h ago`;
@@ -107,7 +108,7 @@ export default function DashboardPage() {
   function getPipelineActivity() {
     const events: { label: string; detail: string; time: string; color: string }[] = [];
     const sorted = [...applicants].sort(
-      (a, b) => new Date(b.updated_at).getTime() - new Date(a.updated_at).getTime()
+      (a, b) => parseDbTime(b.updated_at).getTime() - parseDbTime(a.updated_at).getTime()
     );
     sorted.slice(0, 6).forEach((a) => {
       if (a.status === 'phone_screen' || a.status === 'onsite') {

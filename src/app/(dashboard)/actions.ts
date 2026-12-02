@@ -15,7 +15,7 @@ import {
   type RejectionReason,
   type EditableTemplateId,
 } from '@/lib/email-templates';
-import { generateBookingToken, tzWallClockToUTC } from '@/lib/booking';
+import { formatInTZ, generateBookingToken, tzWallClockToUTC } from '@/lib/booking';
 import {
   loadSchedulingConfig,
   writeSchedulingConfig,
@@ -89,16 +89,21 @@ export async function getScreenedApplicants(): Promise<Applicant[]> {
 export async function getInterviews(): Promise<(Interview & { applicant?: Applicant })[]> {
   await requireAuth();
   const result = await turso.execute(
-    `${INTERVIEW_JOIN_SQL} ORDER BY i.scheduled_date ASC`
+    `${INTERVIEW_JOIN_SQL} ORDER BY i.scheduled_date ASC, i.scheduled_time ASC`
   );
   return result.rows.map((r) => InterviewWithApplicantRow.parse(r));
 }
 
 export async function getInterviewsLimited(): Promise<(Interview & { applicant?: Applicant })[]> {
   await requireAuth();
-  const result = await turso.execute(
-    `${INTERVIEW_JOIN_SQL} ORDER BY i.scheduled_date ASC LIMIT 5`
-  );
+  // Upcoming only: from today (in the booking timezone) onwards, soonest first.
+  const config = await loadSchedulingConfig();
+  const today = formatInTZ(new Date(), config.timezone).date;
+  const result = await turso.execute({
+    sql: `${INTERVIEW_JOIN_SQL} AND i.scheduled_date >= ?
+          ORDER BY i.scheduled_date ASC, i.scheduled_time ASC LIMIT 5`,
+    args: [today],
+  });
   return result.rows.map((r) => InterviewWithApplicantRow.parse(r));
 }
 
@@ -122,13 +127,18 @@ const STAGES_THAT_CANCEL_FUTURE_INTERVIEWS: readonly string[] = [
 // passed as cancelled. Returns how many rows were affected so callers can
 // surface it in toasts. Past interviews are left intact.
 async function cancelFutureInterviewsFor(applicantId: string): Promise<number> {
+  // Interviews are stored as wall-clock date/time in the booking timezone, so
+  // compare against "now" in that same zone. An interview that already
+  // started today is kept so its scorecard can still be written.
+  const config = await loadSchedulingConfig();
+  const now = formatInTZ(new Date(), config.timezone);
   const result = await turso.execute({
     sql: `UPDATE interviews
             SET status = 'cancelled'
           WHERE applicant_id = ?
             AND status = 'scheduled'
-            AND scheduled_date >= date('now')`,
-    args: [applicantId],
+            AND (scheduled_date || ' ' || substr(scheduled_time, 1, 5)) > ?`,
+    args: [applicantId, `${now.date} ${now.time.slice(0, 5)}`],
   });
   return Number(result.rowsAffected ?? 0);
 }
@@ -454,7 +464,33 @@ export async function insertInterview(
 
 export async function deleteInterview(id: string): Promise<void> {
   await requireAuth();
+  const { rows } = await turso.execute({
+    sql: 'SELECT applicant_id FROM interviews WHERE id = ?',
+    args: [id],
+  });
+  const applicantId = (rows[0] as Record<string, unknown> | undefined)?.applicant_id as
+    | string
+    | undefined;
   await turso.execute({ sql: 'DELETE FROM interviews WHERE id = ?', args: [id] });
+
+  // If that was the candidate's only interview and they were only at the
+  // phone-screen stage, put them back to Screened. Candidates further along
+  // (onsite / offer / hired) or with other interviews are left untouched.
+  if (applicantId) {
+    await turso.execute({
+      sql: `UPDATE applicants
+              SET status = 'screened',
+                  updated_at = datetime('now'),
+                  stage_changed_at = datetime('now')
+            WHERE id = ?
+              AND status = 'phone_screen'
+              AND NOT EXISTS (
+                SELECT 1 FROM interviews
+                 WHERE applicant_id = ? AND status != 'cancelled'
+              )`,
+      args: [applicantId, applicantId],
+    });
+  }
 }
 
 // ── Notes ────────────────────────────────────────────────────────────────
@@ -551,14 +587,17 @@ export async function createJob(input: unknown): Promise<{ id: string }> {
   const parsed = JobInputSchema.parse(input);
   const id = crypto.randomUUID();
   await turso.execute({
+    // The live table still has a legacy NOT NULL description column —
+    // write a copy of the summary so the insert doesn't fail.
     sql: `INSERT INTO jobs (
-            id, title, summary, responsibilities, required_skills,
+            id, title, description, summary, responsibilities, required_skills,
             nice_to_have_skills, min_years_experience, additional_notes, status,
             hiring_manager_email
-          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     args: [
       id,
       parsed.title,
+      parsed.summary,
       parsed.summary,
       parsed.responsibilities,
       parsed.required_skills,
@@ -653,6 +692,8 @@ export interface Scorecard {
 }
 
 export interface ScorecardInput {
+  /** Set when correcting a scorecard that was already submitted. */
+  id?: string;
   interview_id: string;
   interviewer_name?: string;
   interviewer_email?: string;
@@ -705,11 +746,43 @@ export async function getScorecardsForApplicant(applicantId: string): Promise<Sc
 export async function saveScorecard(input: ScorecardInput): Promise<{ id: string }> {
   await requireAuth();
 
+  if (!input.interviewer_name?.trim()) {
+    throw new Error('Please enter the interviewer name.');
+  }
   if (!Number.isInteger(input.overall_rating) || input.overall_rating < 1 || input.overall_rating > 5) {
-    throw new Error('overall_rating must be 1-5');
+    throw new Error('Please choose an overall rating from 1 to 5.');
   }
   if (!['strong_hire', 'hire', 'no_hire', 'strong_no_hire'].includes(input.recommendation)) {
-    throw new Error('Invalid recommendation');
+    throw new Error('Please choose a recommendation.');
+  }
+
+  // Correcting an existing scorecard: update it in place, keep the original
+  // submitted time.
+  if (input.id) {
+    const updated = await turso.execute({
+      sql: `UPDATE interview_scorecards
+               SET interviewer_name = ?, interviewer_email = ?, overall_rating = ?,
+                   recommendation = ?, skill_ratings = ?, notes = ?
+             WHERE id = ? AND interview_id = ?`,
+      args: [
+        input.interviewer_name.trim(),
+        input.interviewer_email?.trim() || null,
+        input.overall_rating,
+        input.recommendation,
+        input.skill_ratings ? JSON.stringify(input.skill_ratings) : null,
+        input.notes?.trim() || null,
+        input.id,
+        input.interview_id,
+      ],
+    });
+    if (updated.rowsAffected === 0) throw new Error('Scorecard not found');
+    log.info('scorecard_updated', {
+      scorecardId: input.id,
+      interviewId: input.interview_id,
+      overallRating: input.overall_rating,
+      recommendation: input.recommendation,
+    });
+    return { id: input.id };
   }
 
   // Resolve applicant_id + job_id from the interview so the scorecard row is denormalized.

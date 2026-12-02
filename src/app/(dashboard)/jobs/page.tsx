@@ -1,5 +1,6 @@
 'use client';
 
+import { parseDbTime } from '@/lib/time';
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import TopBar from '@/components/TopBar';
@@ -84,7 +85,7 @@ export default function JobsPage() {
                       </span>
                     </td>
                     <td className="px-5 py-4 text-muted">
-                      {new Date(job.created_at).toLocaleDateString()}
+                      {parseDbTime(job.created_at).toLocaleDateString()}
                     </td>
                     <td className="px-5 py-4 text-right space-x-3">
                       <Link href={`/jobs/${job.id}`} className="text-accent hover:underline text-xs font-medium">

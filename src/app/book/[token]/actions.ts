@@ -43,6 +43,7 @@ interface LinkRow {
   booked_interview_id: string | null;
   booked_date: string | null;
   booked_time: string | null;
+  applicant_status: string;
 }
 
 async function fetchLinkRow(token: string): Promise<LinkRow | null> {
@@ -58,7 +59,9 @@ async function fetchLinkRow(token: string): Promise<LinkRow | null> {
                  bl.expires_at      AS expires_at,
                  bl.booked_interview_id AS booked_interview_id,
                  i.scheduled_date   AS booked_date,
-                 i.scheduled_time   AS booked_time
+                 i.scheduled_time   AS booked_time,
+                 i.status           AS booked_status,
+                 a.status           AS applicant_status
             FROM booking_links bl
             JOIN applicants a ON a.id = bl.applicant_id
             LEFT JOIN jobs j ON j.id = a.job_id
@@ -69,6 +72,10 @@ async function fetchLinkRow(token: string): Promise<LinkRow | null> {
   });
   if (rows.length === 0) return null;
   const r = rows[0] as Record<string, unknown>;
+  // An interview the recruiter (or a stage change) cancelled no longer counts
+  // as a booking — the candidate should see the slot picker again, not
+  // "Interview confirmed".
+  const bookingActive = !!r.booked_interview_id && r.booked_status !== 'cancelled';
   return {
     link_id: r.link_id as string,
     applicant_id: r.applicant_id as string,
@@ -79,10 +86,16 @@ async function fetchLinkRow(token: string): Promise<LinkRow | null> {
     interview_type: r.interview_type as string,
     duration_minutes: Number(r.duration_minutes),
     expires_at: r.expires_at as string,
-    booked_interview_id: (r.booked_interview_id as string | null) ?? null,
-    booked_date: (r.booked_date as string | null) ?? null,
-    booked_time: (r.booked_time as string | null) ?? null,
+    booked_interview_id: bookingActive ? (r.booked_interview_id as string) : null,
+    booked_date: bookingActive ? ((r.booked_date as string | null) ?? null) : null,
+    booked_time: bookingActive ? ((r.booked_time as string | null) ?? null) : null,
+    applicant_status: (r.applicant_status as string) ?? '',
   };
+}
+
+// Candidates who are out of the pipeline can't book or rebook.
+function isOutOfPipeline(status: string): boolean {
+  return ['rejected', 'archived', 'withdrawn'].includes(status);
 }
 
 function parseSqliteTimestamp(s: string): Date {
@@ -103,7 +116,8 @@ async function fetchBookedRanges(horizon: Date, tz: string): Promise<BookedRange
     sql: `SELECT scheduled_date, scheduled_time, duration_minutes
             FROM interviews
             WHERE scheduled_date >= ?
-              AND scheduled_date <= ?`,
+              AND scheduled_date <= ?
+              AND status != 'cancelled'`,
     args: [todayDate, horizonDate],
   });
   return rows
@@ -162,7 +176,7 @@ export async function getBookingContext(token: string): Promise<BookingContext> 
     };
   }
 
-  if (expiresAt <= now) {
+  if (expiresAt <= now || isOutOfPipeline(link.applicant_status)) {
     return {
       status: 'expired',
       applicant_name: link.applicant_name,
@@ -213,6 +227,12 @@ export async function bookSlot(
   if (!link) return { ok: false, error: 'Booking link not found.' };
   if (link.booked_interview_id) {
     return { ok: false, error: 'This link has already been used.' };
+  }
+  if (isOutOfPipeline(link.applicant_status)) {
+    return {
+      ok: false,
+      error: 'This booking link is no longer active. Please contact the recruiter.',
+    };
   }
   const expiresAt = parseSqliteTimestamp(link.expires_at);
   if (expiresAt <= new Date()) {

@@ -16,7 +16,7 @@ Candidates submit an application and PDF resume on a public page; DeepSeek reads
 - **Interview scheduling** — schedule interviews from the dashboard and view them on a calendar.
 - **Self-serve booking links** — generate a tokenized link so candidates can pick a slot themselves (`/book/[token]`), with working-hours slot generation in a configurable timezone.
 - **Interview scorecards** — capture structured interview feedback per candidate.
-- **Transactional email** — sends via Resend when configured, or falls back to a safe "mock-log" mode that records every message to an in-app audit list. Includes editable email and WhatsApp outreach templates.
+- **Transactional email** — sends via Resend when configured, or falls back to a safe "mock-log" mode that records every message to an in-app audit list. Includes editable email templates.
 - **Scheduled jobs (cron)** — daily cleanup of old rejected applicants and rate-limit events (Vercel Cron, defined in `vercel.ts`), plus scorecard reminders and a weekly digest (triggered by GitHub Actions workflows in `.github/workflows/`).
 - **Rate limiting** — per-IP and per-email submission limits on the public apply endpoint.
 - **HTTP Basic auth** protecting the entire dashboard (everything except the public apply, application-intake, cron, booking, and privacy paths), with a `DISABLE_AUTH` escape hatch for local demos.
@@ -97,7 +97,7 @@ npm run test       # run the Vitest test suite
 
 - `src/app/apply/` — public application form (the candidate-facing entry point).
 - `src/app/book/[token]/` — public self-serve interview booking page.
-- `src/app/(dashboard)/` — the protected dashboard: overview, candidates, jobs, scheduling, and settings (email/WhatsApp templates, scheduling config, outgoing-emails audit).
+- `src/app/(dashboard)/` — the protected dashboard: overview, candidates, jobs, scheduling, and settings (email templates, scheduling config, outgoing-emails audit).
 - `src/app/api/` — route handlers: `applications` (intake + screening), `resumes/[id]` (private resume streaming), and `cron/*` (cleanup, scorecard reminders, weekly digest).
 - `src/lib/` — core logic: `screen.ts` (DeepSeek screening + prompt), `turso.ts` (DB client), `jobs.ts`, `booking.ts`, `email.ts` and email templates, `auth.ts`, `ratelimit.ts`, `schemas.ts`.
 - `src/components/` — shared UI (sidebar, top bar, theme provider, modals, guided tour).

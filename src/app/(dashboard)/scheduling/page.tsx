@@ -77,6 +77,16 @@ function formatRange(start: Date, end: Date): string {
   return `${s} - ${e}`;
 }
 
+// "14:30" -> "2:30 PM" (the exact start time, not just the hour).
+function formatTime(hhmm: string | null | undefined): string {
+  const m = (hhmm ?? '').match(/^(\d{1,2}):(\d{2})/);
+  if (!m) return '';
+  const h = Number(m[1]);
+  const suffix = h < 12 ? 'AM' : 'PM';
+  const h12 = h % 12 === 0 ? 12 : h % 12;
+  return `${h12}:${m[2]} ${suffix}`;
+}
+
 function formatHour(h: number): string {
   if (h === 0) return '12:00 AM';
   if (h === 12) return '12:00 PM';
@@ -210,9 +220,6 @@ export default function SchedulingPage() {
       setActionLoading(true);
       try {
         await deleteInterview(interview.id);
-        if (interview.dbInterview.applicant_id) {
-          await updateApplicantStatus(interview.dbInterview.applicant_id, 'screened');
-        }
         await fetchInterviews();
         setSelectedInterview(null);
         showToast(`Removed ${interview.name}'s ${interview.type}`);
@@ -246,6 +253,7 @@ export default function SchedulingPage() {
     setCurrentDate((prev) => {
       const next = new Date(prev);
       if (viewMode === 'month') {
+        next.setDate(1); // avoid skipping a month from the 29th-31st
         next.setMonth(next.getMonth() + direction);
       } else if (viewMode === 'week') {
         next.setDate(next.getDate() + direction * 7);
@@ -394,9 +402,6 @@ export default function SchedulingPage() {
                   setActionLoading(true);
                   try {
                     await deleteInterview(iv.id);
-                    if (iv.applicant_id) {
-                      await updateApplicantStatus(iv.applicant_id, 'screened');
-                    }
                     await fetchInterviews();
                     showToast(`Removed ${iv.applicant?.name ?? 'interview'} from the schedule`);
                   } catch (err) {
@@ -423,6 +428,7 @@ export default function SchedulingPage() {
                   onClick={() =>
                     setCurrentDate((prev) => {
                       const d = new Date(prev);
+                      d.setDate(1); // avoid skipping a month from the 29th-31st
                       d.setMonth(d.getMonth() - 1);
                       return startOfDay(d);
                     })
@@ -439,6 +445,7 @@ export default function SchedulingPage() {
                   onClick={() =>
                     setCurrentDate((prev) => {
                       const d = new Date(prev);
+                      d.setDate(1); // avoid skipping a month from the 29th-31st
                       d.setMonth(d.getMonth() + 1);
                       return startOfDay(d);
                     })
@@ -450,7 +457,7 @@ export default function SchedulingPage() {
                 </button>
               </div>
               <div className="grid grid-cols-7 gap-y-1 text-center">
-                {['S', 'M', 'T', 'W', 'T', 'F', 'S'].map((d, i) => (
+                {['M', 'T', 'W', 'T', 'F', 'S', 'S'].map((d, i) => (
                   <div
                     key={i}
                     className="text-[10px] text-gray-500 dark:text-[#9ca3af] font-semibold pb-1"
@@ -714,7 +721,7 @@ function WeekView({
                     d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"
                   />
                 </svg>
-                {formatHour(selectedInterview.hour)} - {selectedInterview.duration}min
+                {formatTime(selectedInterview.dbInterview.scheduled_time) || formatHour(selectedInterview.hour)} - {selectedInterview.duration}min
               </div>
             </div>
           </div>

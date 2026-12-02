@@ -70,13 +70,16 @@ describe('ApplicationSchema', () => {
 });
 
 describe('ApplicantStatusSchema', () => {
-  it('accepts the five valid statuses', () => {
-    for (const s of ['new', 'screening', 'screened', 'scheduled', 'rejected']) {
+  it('accepts every pipeline status', () => {
+    for (const s of [
+      'new', 'screening', 'screened', 'phone_screen', 'onsite',
+      'offer', 'hired', 'rejected', 'archived', 'withdrawn',
+    ]) {
       expect(ApplicantStatusSchema.safeParse(s).success).toBe(true);
     }
   });
   it('rejects invalid statuses', () => {
-    expect(ApplicantStatusSchema.safeParse('hired').success).toBe(false);
+    expect(ApplicantStatusSchema.safeParse('scheduled').success).toBe(false);
     expect(ApplicantStatusSchema.safeParse('').success).toBe(false);
   });
 });

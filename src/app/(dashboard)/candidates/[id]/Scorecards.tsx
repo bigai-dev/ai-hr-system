@@ -1,5 +1,6 @@
 'use client';
 
+import { parseDbTime } from '@/lib/time';
 import { useEffect, useState } from 'react';
 import {
   getInterviewsForApplicant,
@@ -48,25 +49,48 @@ interface ScorecardFormProps {
   interview: Interview;
   requiredSkills: string[];
   onSaved: () => void;
+  /** When set, the form corrects this already-submitted scorecard. */
+  existing?: Scorecard;
+  onCancel?: () => void;
 }
 
-function ScorecardForm({ interview, requiredSkills, onSaved }: ScorecardFormProps) {
-  const [interviewerName, setInterviewerName] = useState('');
-  const [interviewerEmail, setInterviewerEmail] = useState('');
-  const [overallRating, setOverallRating] = useState<number>(3);
-  const [recommendation, setRecommendation] = useState<Recommendation>('hire');
-  const [skillRatings, setSkillRatings] = useState<Record<string, number | null>>(
-    Object.fromEntries(requiredSkills.map((s) => [s, null])),
+function ScorecardForm({ interview, requiredSkills, onSaved, existing, onCancel }: ScorecardFormProps) {
+  // Skills to rate: the job's current list, plus any that were rated before.
+  const skillList = Array.from(
+    new Set([...requiredSkills, ...Object.keys(existing?.skill_ratings ?? {})]),
   );
-  const [notes, setNotes] = useState('');
+  const [interviewerName, setInterviewerName] = useState(existing?.interviewer_name ?? '');
+  const [interviewerEmail, setInterviewerEmail] = useState(existing?.interviewer_email ?? '');
+  // Nothing is pre-chosen on a new scorecard, so it can't be submitted by accident.
+  const [overallRating, setOverallRating] = useState<number | null>(existing?.overall_rating ?? null);
+  const [recommendation, setRecommendation] = useState<Recommendation | ''>(
+    existing?.recommendation ?? '',
+  );
+  const [skillRatings, setSkillRatings] = useState<Record<string, number | null>>(
+    Object.fromEntries(skillList.map((s) => [s, existing?.skill_ratings?.[s] ?? null])),
+  );
+  const [notes, setNotes] = useState(existing?.notes ?? '');
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   async function handleSubmit() {
+    const missing: string[] = [];
+    if (!interviewerName.trim()) missing.push('your name');
+    if (overallRating === null) missing.push('an overall rating');
+    if (recommendation === '') missing.push('a recommendation');
+    if (missing.length > 0 || overallRating === null || recommendation === '') {
+      const list =
+        missing.length > 1
+          ? `${missing.slice(0, -1).join(', ')} and ${missing[missing.length - 1]}`
+          : missing[0];
+      setError(`Please add ${list} before submitting.`);
+      return;
+    }
     setSubmitting(true);
     setError(null);
     try {
       await saveScorecard({
+        id: existing?.id,
         interview_id: interview.id,
         interviewer_name: interviewerName,
         interviewer_email: interviewerEmail,
@@ -93,7 +117,7 @@ function ScorecardForm({ interview, requiredSkills, onSaved }: ScorecardFormProp
           </div>
         </div>
         <span className="text-[10px] font-bold uppercase tracking-wider text-amber-500 bg-amber-500/15 px-2 py-0.5 rounded">
-          Pending scorecard
+          {existing ? 'Editing scorecard' : 'Pending scorecard'}
         </span>
       </div>
 
@@ -131,13 +155,13 @@ function ScorecardForm({ interview, requiredSkills, onSaved }: ScorecardFormProp
           </div>
         </div>
 
-        {requiredSkills.length > 0 && (
+        {skillList.length > 0 && (
           <div>
             <label className="block text-[10px] font-semibold text-muted uppercase tracking-wider mb-2">
               Per-skill rating <span className="text-muted-foreground">(1 = poor, 5 = exceptional, blank = N/A)</span>
             </label>
             <div className="space-y-1.5">
-              {requiredSkills.map((skill) => (
+              {skillList.map((skill) => (
                 <div key={skill} className="flex items-center gap-3">
                   <span className="text-sm flex-1 truncate">{skill}</span>
                   <div className="flex gap-1">
@@ -189,7 +213,9 @@ function ScorecardForm({ interview, requiredSkills, onSaved }: ScorecardFormProp
                 </button>
               ))}
             </div>
-            <p className="text-[10px] text-muted mt-1">{RATING_LABELS[overallRating]}</p>
+            <p className="text-[10px] text-muted mt-1">
+              {overallRating === null ? 'Pick a rating' : RATING_LABELS[overallRating]}
+            </p>
           </div>
           <div>
             <label className="block text-[10px] font-semibold text-muted uppercase tracking-wider mb-1.5">
@@ -197,9 +223,10 @@ function ScorecardForm({ interview, requiredSkills, onSaved }: ScorecardFormProp
             </label>
             <select
               value={recommendation}
-              onChange={(e) => setRecommendation(e.target.value as Recommendation)}
+              onChange={(e) => setRecommendation(e.target.value as Recommendation | '')}
               className="w-full bg-background border border-card-border rounded-lg px-3 py-2 text-base md:text-sm outline-none focus:border-accent transition-colors"
             >
+              <option value="">Choose…</option>
               {(Object.entries(RECOMMENDATION_LABELS) as [Recommendation, string][]).map(
                 ([value, label]) => (
                   <option key={value} value={value}>
@@ -226,13 +253,23 @@ function ScorecardForm({ interview, requiredSkills, onSaved }: ScorecardFormProp
         </div>
       </div>
 
-      <div className="px-5 py-3 border-t border-card-border flex justify-end">
+      <div className="px-5 py-3 border-t border-card-border flex justify-end gap-2">
+        {onCancel && (
+          <button
+            type="button"
+            onClick={onCancel}
+            disabled={submitting}
+            className="px-4 py-2 text-sm font-semibold text-muted hover:text-foreground disabled:opacity-50 rounded-lg transition-colors"
+          >
+            Cancel
+          </button>
+        )}
         <button
           onClick={handleSubmit}
           disabled={submitting}
           className="px-5 py-2 text-sm font-bold bg-accent hover:bg-accent-hover disabled:opacity-50 text-white rounded-lg transition-colors"
         >
-          {submitting ? 'Saving…' : 'Submit scorecard'}
+          {submitting ? 'Saving…' : existing ? 'Save changes' : 'Submit scorecard'}
         </button>
       </div>
     </div>
@@ -243,10 +280,12 @@ function ScorecardReadOnly({
   scorecard,
   interview,
   requiredSkills,
+  onEdit,
 }: {
   scorecard: Scorecard;
   interview: Interview | undefined;
   requiredSkills: string[];
+  onEdit?: () => void;
 }) {
   return (
     <div className="bg-card border border-card-border rounded-xl overflow-hidden">
@@ -321,8 +360,17 @@ function ScorecardReadOnly({
         )}
       </div>
 
-      <div className="px-5 py-2 border-t border-card-border text-[10px] text-muted-foreground">
-        Submitted {scorecard.submitted_at}
+      <div className="px-5 py-2 border-t border-card-border text-[10px] text-muted-foreground flex items-center justify-between gap-3">
+        <span>Submitted {parseDbTime(scorecard.submitted_at).toLocaleString()}</span>
+        {onEdit && (
+          <button
+            type="button"
+            onClick={onEdit}
+            className="text-xs font-semibold text-accent hover:underline"
+          >
+            Edit
+          </button>
+        )}
       </div>
     </div>
   );
@@ -338,6 +386,7 @@ export default function Scorecards({
   const [interviews, setInterviews] = useState<Interview[]>([]);
   const [scorecards, setScorecards] = useState<Scorecard[]>([]);
   const [loading, setLoading] = useState(true);
+  const [editingId, setEditingId] = useState<string | null>(null);
 
   async function refetch() {
     setLoading(true);
@@ -385,14 +434,33 @@ export default function Scorecards({
           onSaved={refetch}
         />
       ))}
-      {scorecards.map((sc) => (
-        <ScorecardReadOnly
-          key={sc.id}
-          scorecard={sc}
-          interview={interviews.find((i) => i.id === sc.interview_id)}
-          requiredSkills={requiredSkills}
-        />
-      ))}
+      {scorecards.map((sc) => {
+        const interview = interviews.find((i) => i.id === sc.interview_id);
+        if (editingId === sc.id && interview) {
+          return (
+            <ScorecardForm
+              key={sc.id}
+              interview={interview}
+              requiredSkills={requiredSkills}
+              existing={sc}
+              onCancel={() => setEditingId(null)}
+              onSaved={() => {
+                setEditingId(null);
+                refetch();
+              }}
+            />
+          );
+        }
+        return (
+          <ScorecardReadOnly
+            key={sc.id}
+            scorecard={sc}
+            interview={interview}
+            requiredSkills={requiredSkills}
+            onEdit={interview ? () => setEditingId(sc.id) : undefined}
+          />
+        );
+      })}
     </div>
   );
 }

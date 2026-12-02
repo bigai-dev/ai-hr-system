@@ -186,6 +186,10 @@ export async function screenApplicant(applicantId: string): Promise<ScreenResult
     args: [applicantId],
   });
 
+  // If anything below fails (AI down, bad answer), put the candidate back to
+  // 'new' instead of leaving them stuck on 'screening' forever.
+  try {
+
   const coverLetter = String(applicant.cover_letter ?? '').slice(0, MAX_COVER_LETTER_CHARS);
   const candidateProfile = `Name: ${applicant.name}\nCurrent Job Title: ${applicant.job_title}\nYears of Experience: ${applicant.years_experience}`;
 
@@ -286,4 +290,11 @@ Return your evaluation as a JSON object.`;
     extracted_skills: output.extracted_skills,
     manual_review: manualReview,
   };
+  } catch (err) {
+    await turso.execute({
+      sql: "UPDATE applicants SET status = 'new', updated_at = datetime('now') WHERE id = ? AND status = 'screening'",
+      args: [applicantId],
+    });
+    throw err;
+  }
 }

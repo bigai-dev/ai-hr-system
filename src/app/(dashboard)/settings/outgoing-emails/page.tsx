@@ -1,5 +1,6 @@
 'use client';
 
+import { parseDbTime } from '@/lib/time';
 import { useEffect, useState } from 'react';
 import TopBar from '@/components/TopBar';
 import {
@@ -178,7 +179,7 @@ export default function OutgoingEmailsPage() {
                     To: <span className="font-mono">{selected.to_email}</span>
                   </div>
                   <div className="text-[11px] text-muted-foreground mt-1">
-                    {selected.created_at} {selected.provider_id && `· id: ${selected.provider_id}`}
+                    {parseDbTime(selected.created_at).toLocaleString()} {selected.provider_id && `· id: ${selected.provider_id}`}
                   </div>
                 </div>
                 {selected.error && (

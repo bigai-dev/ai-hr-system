@@ -55,6 +55,7 @@ export async function GET(request: Request) {
             JOIN jobs j ON j.id = a.job_id
             LEFT JOIN interview_scorecards s ON s.interview_id = i.id
             WHERE s.id IS NULL
+              AND i.status != 'cancelled'
               AND i.scheduled_date < ?
               AND i.scheduled_date >= ?
               AND j.hiring_manager_email IS NOT NULL

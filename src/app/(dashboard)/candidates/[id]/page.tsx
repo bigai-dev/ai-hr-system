@@ -1,5 +1,6 @@
 'use client';
 
+import { parseDbTime } from '@/lib/time';
 import { useEffect, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
@@ -139,7 +140,7 @@ function formatResumeText(text: string, candidateName: string, candidateEmail: s
 
 // ── Timeline ────────────────────────────────────────────────────────────────
 function timeAgo(dateStr: string): string {
-  const diffMs = Date.now() - new Date(dateStr).getTime();
+  const diffMs = Date.now() - parseDbTime(dateStr).getTime();
   if (diffMs < 60_000) return 'Just now';
   const minutes = Math.floor(diffMs / 60_000);
   if (minutes < 60) return `${minutes}m ago`;
@@ -510,14 +511,7 @@ export default function CandidateDetailPage() {
                 <div className="px-6 py-4 border-b border-card-border flex items-center justify-between">
                   <h3 className="text-sm font-bold">Application Email</h3>
                   <span className="text-[10px] text-muted">
-                    Received{' '}
-                    {Math.max(
-                      1,
-                      Math.floor(
-                        (Date.now() - new Date(applicant.created_at).getTime()) / (1000 * 60 * 60)
-                      )
-                    )}
-                    h ago
+                    Received {timeAgo(applicant.created_at).toLowerCase()}
                   </span>
                 </div>
                 <div className="p-6">
@@ -610,7 +604,18 @@ export default function CandidateDetailPage() {
               <div className="bg-card border border-card-border rounded-xl overflow-hidden">
                 <div className="px-6 py-4 border-b border-card-border flex items-center justify-between">
                   <h3 className="text-sm font-bold">Resume</h3>
-                  <span className="text-[10px] text-muted bg-background px-2.5 py-1 rounded-full">PDF</span>
+                  {applicant.resume_url ? (
+                    <a
+                      href={`/api/resumes/${applicant.id}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="text-[10px] font-semibold text-accent bg-background px-2.5 py-1 rounded-full hover:underline"
+                    >
+                      Open PDF ↗
+                    </a>
+                  ) : (
+                    <span className="text-[10px] text-muted bg-background px-2.5 py-1 rounded-full">No file</span>
+                  )}
                 </div>
                 <div className="p-6">
                   <div className="bg-white text-gray-900 rounded-lg p-8 shadow-inner min-h-125 max-h-150 overflow-y-auto">
@@ -676,7 +681,9 @@ export default function CandidateDetailPage() {
                         {/* Download Link */}
                         <div className="pt-4 border-t border-gray-200">
                           <p className="text-xs text-gray-400 italic">
-                            Full resume available for download
+                            {applicant.resume_url
+                              ? 'Use "Open PDF" above to view the full resume.'
+                              : 'No resume file was uploaded with this application.'}
                           </p>
                         </div>
                       </>
@@ -841,7 +848,7 @@ export default function CandidateDetailPage() {
                       <div className="text-[10px] text-muted-foreground mt-2 flex gap-2">
                         <span>{n.created_by ?? 'unknown'}</span>
                         <span>·</span>
-                        <span>{new Date(n.created_at).toLocaleString()}</span>
+                        <span>{parseDbTime(n.created_at).toLocaleString()}</span>
                       </div>
                     </div>
                   ))}
