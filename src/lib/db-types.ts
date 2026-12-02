@@ -62,6 +62,7 @@ export const ApplicantRow = z
     // .optional() — column may be missing if the pipeline-stages migration
     // hasn't been applied yet. Falls back to updated_at in the transform.
     stage_changed_at: NullableString.optional(),
+    manual_review_required: z.coerce.number().nullable().optional(),
     created_at: z.string(),
     updated_at: z.string(),
   })
@@ -78,6 +79,7 @@ export const ApplicantRow = z
     resume_text: r.resume_text,
     status: r.status,
     ai_match_score: r.ai_match_score,
+    needs_cv_check: (r.manual_review_required ?? 0) > 0,
     ai_reasoning: r.ai_reasoning,
     ai_extracted_skills: r.ai_extracted_skills,
     stage_changed_at: r.stage_changed_at ?? r.updated_at ?? r.created_at,

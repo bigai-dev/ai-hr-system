@@ -481,6 +481,12 @@ export default function CandidateDetailPage() {
               <div className="text-xs text-muted mt-1">
                 {score >= 90 ? 'Excellent Match' : score >= 75 ? 'Strong Match' : score >= 60 ? 'Good Fit' : score >= 40 ? 'Moderate Fit' : score >= 20 ? 'Weak Fit' : 'Not Suitable'}
               </div>
+              {applicant.needs_cv_check && (
+                <div className="mt-2 max-w-xs rounded-lg bg-amber-500/10 border border-amber-500/30 px-2.5 py-1.5 text-[11px] leading-snug text-amber-600 dark:text-amber-400">
+                  <span className="font-bold">Check this CV yourself.</span> The score is high, but the
+                  CV had very little readable text, so the AI had little to go on.
+                </div>
+              )}
             </div>
           </div>
         </div>

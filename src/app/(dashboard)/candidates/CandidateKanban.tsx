@@ -107,6 +107,14 @@ function CardBody({
             <span className="text-xs font-semibold" style={{ color: scoreColor }}>
               {score}%
             </span>
+            {a.needs_cv_check && (
+            <span
+              className="text-[9px] font-bold uppercase tracking-wider text-amber-600 dark:text-amber-400 bg-amber-500/15 px-1.5 py-0.5 rounded"
+              title="High score, but the CV had very little readable text. Check it yourself."
+            >
+              Check CV
+            </span>
+            )}
           </div>
         ) : (
           <span className="text-[11px] text-muted italic">no score</span>

@@ -56,6 +56,8 @@ export interface Applicant {
   ai_match_score: number | null;
   ai_reasoning: string | null;
   ai_extracted_skills: string[] | null;
+  /** True when the AI gave a high score to a CV with very little readable text. */
+  needs_cv_check?: boolean;
   stage_changed_at: string;
   created_at: string;
   updated_at: string;
